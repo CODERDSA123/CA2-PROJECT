@@ -1,0 +1,24 @@
+---
+- name: Deploy the Ansible automation dashboard
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  roles:
+    - webserver
+
+  post_tasks:
+    - name: Check the deployed website over HTTP
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ nginx_port }}/"
+        method: GET
+        status_code: 200
+        return_content: false
+      register: website_health
+      retries: 5
+      delay: 2
+      until: website_health.status | default(0) == 200
+
+    - name: Display successful HTTP health check
+      ansible.builtin.debug:
+        msg: "HTTP health check passed with status {{ website_health.status }}."
